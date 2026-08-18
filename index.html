@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f3f4f6">
+<title>PostForge v4 — Sosyal Gönderi Oluşturucu</title>
+<style>
+:root {
+  --bg: #f3f4f6;
+  --panel: #ffffff;
+  --text: #111827;
+  --muted: #6b7280;
+  --border: #e5e7eb;
+  --primary: #3b82f6;
+  --radius: 16px;
+  --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.01);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; padding-top: 40px; padding-bottom: 60px;}
+button, input, textarea, select { font: inherit; outline: none; border: none; }
+button { cursor: pointer; transition: 0.2s; }
+
+.container { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+
+/* Header */
+.header { text-align: center; margin-bottom: 40px; }
+.header h1 { margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -0.5px; }
+.header p { margin: 8px 0 0; color: var(--muted); font-size: 15px; }
+
+/* Layout */
+.layout { display: grid; grid-template-columns: 420px 1fr; gap: 32px; align-items: start; }
+@media(max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+
+/* Panel */
+.panel { background: var(--panel); border-radius: var(--radius); box-shadow: var(--shadow); padding: 24px; }
+.sticky-panel { position: sticky; top: 24px; }
+.section-title { font-size: 14px; font-weight: 700; color: #374151; margin: 24px 0 16px; border-bottom: 1px solid var(--border); padding-bottom: 8px;}
+
+/* Tabs */
+.platform-tabs { display: flex; gap: 8px; background: #f8fafc; padding: 6px; border-radius: 12px; margin-bottom: 24px; border: 1px solid var(--border); }
+.tab { flex: 1; padding: 10px; text-align: center; font-size: 14px; font-weight: 600; color: var(--muted); background: transparent; border-radius: 8px; }
+.tab.active { background: white; color: var(--text); box-shadow: 0 2px 4px rgba(0,0,0,0.04); }
+
+/* Form */
+.form-group { margin-bottom: 16px; }
+label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #4b5563; }
+input[type=text], textarea, select { width: 100%; background: #f9fafb; border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; font-size: 14px; color: var(--text); transition: 0.2s; }
+input[type=text]:focus, textarea:focus, select:focus { border-color: var(--primary); background: #fff; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
+textarea { min-height: 110px; resize: vertical; line-height: 1.5; }
+
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+/* Upload */
+.upload-area { display: flex; align-items: center; gap: 12px; }
+.thumb-preview { width: 44px; height: 44px; border-radius: 50%; background: #e5e7eb; object-fit: cover; display: none; }
+.thumb-preview.logo { border-radius: 8px; }
+.file-btn { flex: 1; position: relative; background: #f9fafb; border: 1px dashed #cbd5e1; border-radius: 10px; padding: 10px; text-align: center; font-size: 13px; color: var(--muted); font-weight: 500; }
+.file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.file-btn:hover { border-color: var(--primary); color: var(--primary); }
+
+/* Toggle */
+.toggle-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; font-size: 13px; font-weight: 500; color: #4b5563; }
+.switch { position: relative; width: 40px; height: 22px; background: #e5e7eb; border-radius: 100px; cursor: pointer; transition: 0.3s; }
+.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; background: white; border-radius: 50%; transition: 0.3s; box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
+.switch.active { background: var(--primary); }
+.switch.active::after { left: 20px; }
+
+/* Range Slider */
+.range-row { display: grid; grid-template-columns: 1fr 60px; gap: 12px; align-items: center; }
+input[type=range] { width: 100%; accent-color: var(--primary); }
+.range-value { font-size: 12px; font-weight: 600; color: var(--muted); background: #f9fafb; border: 1px solid var(--border); padding: 6px; border-radius: 8px; text-align: center; }
+
+/* Buttons */
+.actions { display: grid; grid-template-columns: 1fr 2fr; gap: 12px; margin-top: 24px; }
+.btn { padding: 12px; border-radius: 10px; font-size: 14px; font-weight: 600; }
+.btn-reset { background: #f3f4f6; color: #4b5563; }
+.btn-reset:hover { background: #e5e7eb; }
+.btn-download { background: var(--text); color: white; }
+.btn-download:hover { background: #000; }
+
+/* Preview */
+.preview-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.preview-title { font-weight: 700; font-size: 15px; }
+.canvas-wrapper { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 20px; display: flex; justify-content: center; align-items: center; min-height: 400px; overflow: hidden; }
+canvas { max-width: 100%; height: auto; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <h1>Gönderi Oluşturucu</h1>
+    <p>Platformu seçin ve mükemmel sosyal medya görselinizi tasarlayın</p>
+  </div>
+
+  <main class="layout">
+    <!-- Sol Panel: Kontroller -->
+    <section class="panel">
+      
+      <div class="platform-tabs">
+        <button class="tab active" data-platform="x">X (Twitter)</button>
+        <button class="tab" data-platform="instagram">Instagram</button>
+        <button class="tab" data-platform="telegram">Telegram</button>
+      </div>
+
+      <div class="form-group">
+        <label>Profil Fotoğrafı</label>
+        <div class="upload-area">
+          <img id="avatarThumb" class="thumb-preview" alt="Profil">
+          <div class="file-btn">
+            <input type="file" id="avatar" accept="image/*">
+            <span>📷 Fotoğraf Yükle</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Kullanıcı İsmi</label>
+          <input type="text" id="name" value="Kullanıcı İsmi">
+        </div>
+        <div class="form-group">
+          <label id="handleLabel">Kullanıcı Adı</label>
+          <input type="text" id="handle" value="kullanici">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Gönderi Metni</label>
+        <textarea id="text">Kendi yolunu çizen, zorlukların üstesinden gelen ve inandığı değerlerden asla taviz vermeyen insanlar her zaman kazanır. Geri kalan her şey sadece gürültüden ibaret. 🚀✨</textarea>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Tarih</label>
+          <input type="text" id="date" value="">
+        </div>
+        <div class="form-group">
+          <label>Saat</label>
+          <input type="text" id="time" value="">
+        </div>
+      </div>
+
+      <!-- Ortak İstatistikler -->
+      <div id="statsRow" class="grid-2">
+        <div class="form-group">
+          <label>Beğeni</label>
+          <input type="text" id="likes" value="326">
+        </div>
+        <div class="form-group" id="repostGroup">
+          <label>Repost</label>
+          <input type="text" id="reposts" value="48">
+        </div>
+      </div>
+
+      <!-- X Ekstra İstatistikler -->
+      <div id="xStats" class="grid-2">
+        <div class="form-group">
+          <label>Yanıtlar</label>
+          <input type="text" id="replies" value="12">
+        </div>
+        <div class="form-group">
+          <label>Görüntülenme</label>
+          <input type="text" id="views" value="8,4 B">
+        </div>
+      </div>
+
+      <div class="section-title">Görünüm ve Özelleştirme</div>
+
+      <div class="form-group">
+        <label>Tema</label>
+        <select id="theme">
+          <option value="light">Aydınlık (Light)</option>
+          <option value="dark">Karanlık (Dark)</option>
+        </select>
+      </div>
+
+      <!-- Sadece X İçin Özel Seçenekler -->
+      <div id="xOptions">
+        <div class="form-group">
+          <label>Yazı Boyutu</label>
+          <div class="range-row">
+            <input type="range" id="fontSize" min="26" max="48" value="35">
+            <div class="range-value" id="fontValue">35px</div>
+          </div>
+        </div>
+
+        <div class="toggle-row">
+          <span>X.com Logosu</span>
+          <div class="switch active" id="xlogoSwitch" data-state="xlogo"></div>
+        </div>
+        <div class="toggle-row">
+          <span>Alt Etkileşim Satırı (İkonlar)</span>
+          <div class="switch active" id="actionsSwitch" data-state="actionsRow"></div>
+        </div>
+        <div class="toggle-row">
+          <span>Mockup Etiketi</span>
+          <div class="switch" id="mockupSwitch" data-state="mockup"></div>
+        </div>
+        <div class="toggle-row">
+          <span>Özel Marka Logosu Ekle</span>
+          <div class="switch" id="useLogoSwitch" data-state="useLogo"></div>
+        </div>
+        
+        <div class="form-group hidden" id="logoUploadGroup">
+          <div class="upload-area">
+            <img id="logoThumb" class="thumb-preview logo" alt="Logo">
+            <div class="file-btn">
+              <input type="file" id="logoFile" accept="image/*">
+              <span>🖼️ Logo Yükle</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ortak Tik Ayarı -->
+      <div class="toggle-row" id="verifiedRow">
+        <span>Doğrulanmış Rozeti (Mavi Tik)</span>
+        <div class="switch" id="verifiedSwitch" data-state="isVerified"></div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-reset" id="resetBtn">Sıfırla</button>
+        <button class="btn btn-download" id="downloadBtn">İndir (PNG)</button>
+      </div>
+    </section>
+
+    <!-- Sağ Panel: Önizleme -->
+    <section class="panel sticky-panel">
+      <div class="preview-header">
+        <span class="preview-title">Canlı Önizleme</span>
+      </div>
+      <div class="canvas-wrapper">
+        <canvas id="canvas"></canvas>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+// --- State & Değişkenler ---
+const state = {
+  platform: 'x', // x, instagram, telegram
+  theme: 'light',
+  avatarImg: null,
+  logoImg: null,
+  
+  // Toggles
+  isVerified: false,
+  xlogo: true,
+  actionsRow: true,
+  mockup: false,
+  useLogo: false
+};
+
+const $ = id => document.getElementById(id);
+const canvas = $('canvas');
+const ctx = canvas.getContext('2d');
+let renderFrame = null;
+const fontStack = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
+
+// --- Otomatik Tarih ve Saat Alıcı ---
+function setCurrentDateTime() {
+  const now = new Date();
+  // Saat formatı (Örn: 17:42)
+  const timeStr = now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+  // Tarih formatı (Örn: 18 Ağu 2026)
+  const dateStr = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' }).format(now);
+  
+  $('time').value = timeStr;
+  $('date').value = dateStr;
+}
+// Sayfa yüklenince saati ayarla
+setCurrentDateTime();
+
+
+function scheduleRender() {
+  if (renderFrame) cancelAnimationFrame(renderFrame);
+  renderFrame = requestAnimationFrame(render);
+}
+
+// Input listeners
+['name', 'handle', 'text', 'date', 'time', 'likes', 'reposts', 'replies', 'views', 'theme', 'fontSize'].forEach(id => {
+  $(id).addEventListener('input', (e) => {
+    if(id === 'fontSize') $('fontValue').innerText = e.target.value + 'px';
+    scheduleRender();
+  });
+  $(id).addEventListener('change', scheduleRender);
+});
+
+$('theme').addEventListener('change', (e) => {
+  state.theme = e.target.value;
+  scheduleRender();
+});
+
+// Platform Tabs
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', (e) => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    e.target.classList.add('active');
+    state.platform = e.target.dataset.platform;
+    updateUIForPlatform();
+    scheduleRender();
+  });
+});
+
+// Toggle Switches Logic
+document.querySelectorAll('.switch').forEach(sw => {
+  sw.addEventListener('click', function() {
+    this.classList.toggle('active');
+    const stateKey = this.getAttribute('data-state');
+    state[stateKey] = this.classList.contains('active');
+    
+    // Özel logo yükleme alanını göster/gizle
+    if(stateKey === 'useLogo') {
+      $('logoUploadGroup').classList.toggle('hidden', !state.useLogo);
+    }
+    scheduleRender();
+  });
+});
+
+// Image Uploads
+function handleImageUpload(inputId, thumbId, stateKey) {
+  $(inputId).addEventListener('change', function() {
+    const file = this.files[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      $(thumbId).src = url;
+      $(thumbId).style.display = 'block';
+      state[stateKey] = img;
+      scheduleRender();
+    };
+    img.src = url;
+  });
+}
+handleImageUpload('avatar', 'avatarThumb', 'avatarImg');
+handleImageUpload('logoFile', 'logoThumb', 'logoImg');
+
+// Reset Button
+$('resetBtn').addEventListener('click', () => {
+  $('name').value = 'Kullanıcı İsmi';
+  $('handle').value = 'kullanici';
+  $('text').value = 'Kendi yolunu çizen, zorlukların üstesinden gelen ve inandığı değerlerden asla taviz vermeyen insanlar her zaman kazanır. Geri kalan her şey sadece gürültüden ibaret. 🚀✨';
+  setCurrentDateTime(); // Saati tekrar güncele çek
+  $('likes').value = '326';
+  $('reposts').value = '48';
+  $('replies').value = '12';
+  $('views').value = '8,4 B';
+  $('fontSize').value = '35';
+  $('fontValue').innerText = '35px';
+  
+  $('avatar').value = ''; $('avatarThumb').style.display = 'none'; state.avatarImg = null;
+  $('logoFile').value = ''; $('logoThumb').style.display = 'none'; state.logoImg = null;
+  
+  // Toggles reset
+  state.isVerified = false; $('verifiedSwitch').classList.remove('active');
+  state.xlogo = true; $('xlogoSwitch').classList.add('active');
+  state.actionsRow = true; $('actionsSwitch').classList.add('active');
+  state.mockup = false; $('mockupSwitch').classList.remove('active');
+  state.useLogo = false; $('useLogoSwitch').classList.remove('active');
+  $('logoUploadGroup').classList.add('hidden');
+  
+  scheduleRender();
+});
+
+// Download
+$('downloadBtn').addEventListener('click', () => {
+  const a = document.createElement('a');
+  a.download = `${state.platform}-gonderi.png`;
+  a.href = canvas.toDataURL('image/png', 1.0);
+  a.click();
+});
+
+// --- UI Logic ---
+function updateUIForPlatform() {
+  const p = state.platform;
+  
+  // X Ayarları
+  $('xOptions').style.display = p === 'x' ? 'block' : 'none';
+  $('xStats').style.display = p === 'x' ? 'grid' : 'none';
+  
+  // Telegram ayarları (repost yok)
+  $('statsRow').style.display = p === 'telegram' ? 'none' : 'grid';
+  $('repostGroup').style.display = p === 'x' ? 'block' : 'none';
+  
+  // Mavi tik telegramda yok
+  $('verifiedRow').style.display = p === 'telegram' ? 'none' : 'flex';
+  
+  $('handleLabel').innerText = p === 'x' ? 'Kullanıcı Adı (@)' : (p === 'instagram' ? 'Konum / Alt Başlık' : 'Kullanıcı Adı');
+}
+
+// --- Canvas Çizim Araçları ---
+function roundRect(x, y, w, h, r) {
+  if (ctx.roundRect) {
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, r);
+  } else {
+    ctx.beginPath(); ctx.moveTo(x+r, y); ctx.lineTo(x+w-r, y);
+    ctx.quadraticCurveTo(x+w, y, x+w, y+r); ctx.lineTo(x+w, y+h-r);
+    ctx.quadraticCurveTo(x+w, y+h, x+w-r, y+h); ctx.lineTo(x+r, y+h);
+    ctx.quadraticCurveTo(x, y+h, x, y+h-r); ctx.lineTo(x, y+r);
+    ctx.quadraticCurveTo(x, y, x+r, y); ctx.closePath();
+  }
+}
+
+function drawCover(img,x,y,w,h){
+  const scale=Math.max(w/img.width,h/img.height),nw=img.width*scale,nh=img.height*scale;
+  ctx.drawImage(img,x+(w-nw)/2,y+(h-nh)/2,nw,nh);
+}
+
+function drawAvatar(img, x, y, size) {
+  ctx.save(); ctx.beginPath(); ctx.arc(x + size/2, y + size/2, size/2, 0, Math.PI*2); ctx.clip();
+  if (img) drawCover(img, x, y, size, size);
+  else {
+    ctx.fillStyle = state.theme === 'light' ? '#e5e7eb' : '#374151'; ctx.fill();
+    ctx.fillStyle = state.theme === 'light' ? '#9ca3af' : '#9ca3af'; ctx.font = `bold ${size*0.4}px ${fontStack}`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText($('name').value.charAt(0).toUpperCase() || 'U', x + size/2, y + size/2);
+  }
+  ctx.restore();
+}
+
+function wrapTextArray(text, maxWidth, font) {
+  ctx.font = font;
+  const words = text.trim().split(/\s+/), out = []; let line = "";
+  for(const word of words){
+    const t = line ? line + " " + word : word;
+    if(ctx.measureText(t).width <= maxWidth) line = t;
+    else { if(line) out.push(line); line = word; }
+  }
+  if(line) out.push(line);
+  return out;
+}
+
+// X Vektörel İkonları
+function drawIcon(type, x, y, color) {
+  ctx.save(); ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 2.4; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  if(type==="reply"){
+    ctx.beginPath();ctx.moveTo(x+20,y+18);ctx.quadraticCurveTo(x+8,y+18,x+8,y+9);ctx.quadraticCurveTo(x+8,y+2,x+18,y+2);ctx.lineTo(x+27,y+2);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x+10,y+17);ctx.lineTo(x+4,y+23);ctx.stroke();
+  } else if(type==="repost"){
+    ctx.beginPath();ctx.moveTo(x+4,y+9);ctx.lineTo(x+25,y+9);ctx.moveTo(x+20,y+4);ctx.lineTo(x+25,y+9);ctx.lineTo(x+20,y+14);ctx.moveTo(x+28,y+21);ctx.lineTo(x+7,y+21);ctx.moveTo(x+12,y+16);ctx.lineTo(x+7,y+21);ctx.lineTo(x+12,y+26);ctx.stroke();
+  } else if(type==="heart"){
+    ctx.beginPath();ctx.moveTo(x+16,y+27);ctx.lineTo(x+4,y+15);ctx.bezierCurveTo(x-2,y+8,x+3,y+1,x+10,y+4);ctx.bezierCurveTo(x+13,y+5,x+16,y+9,x+16,y+9);ctx.bezierCurveTo(x+16,y+9,x+19,y+5,x+22,y+4);ctx.bezierCurveTo(x+29,y+1,x+34,y+8,x+28,y+15);ctx.closePath();ctx.stroke();
+  } else if(type==="chart"){
+    ctx.beginPath();ctx.moveTo(x+4,y+25);ctx.lineTo(x+4,y+6);ctx.moveTo(x+4,y+25);ctx.lineTo(x+28,y+25);ctx.moveTo(x+8,y+20);ctx.lineTo(x+14,y+14);ctx.lineTo(x+19,y+18);ctx.lineTo(x+27,y+7);ctx.stroke();
+  } else if(type==="share"){
+    ctx.beginPath();ctx.moveTo(x+8,y+20);ctx.lineTo(x+25,y+8);ctx.moveTo(x+25,y+8);ctx.lineTo(x+22,y+18);ctx.moveTo(x+25,y+8);ctx.lineTo(x+15,y+6);ctx.stroke();
+  }
+  ctx.restore();
+}
+
+
+// --- Ana Çizim Motoru ---
+function render() {
+  const isDark = state.theme === 'dark';
+  const colors = {
+    bg: isDark ? '#000000' : '#ffffff',
+    text: isDark ? '#f9fafb' : '#0f1419',
+    muted: isDark ? '#71767b' : '#536471',
+    border: isDark ? '#2f3336' : '#eff3f4',
+    blue: '#1d9bf0',
+    instaBlue: '#0095f6',
+    tgBg: isDark ? '#18222d' : '#ffffff',
+    tgBubble: isDark ? '#213040' : '#effdde',
+    tgText: isDark ? '#ffffff' : '#000000',
+    tgMuted: isDark ? '#7aa0c4' : '#68a14b'
+  };
+
+  const p = state.platform;
+  const W = 1200;
+  const pad = 58;
+  const name = $('name').value || 'Kullanıcı İsmi';
+  let handle = $('handle').value || '';
+  const text = $('text').value;
+
+  // --- X (Twitter) ÇİZİMİ (Eski Özelliklerle Birlikte) ---
+  if (p === 'x') {
+    if(!handle.startsWith('@')) handle = '@' + handle;
+    const fontSize = +$('fontSize').value;
+    ctx.font = `400 ${fontSize}px ${fontStack}`;
+    
+    const lines = wrapTextArray(text, W - pad*2, `400 ${fontSize}px ${fontStack}`);
+    const lineH = Math.round(fontSize * 1.45);
+    
+    const headerH = 185;
+    const bodyH = Math.max(150, lines.length * lineH + 20);
+    const actionH = state.actionsRow ? 100 : 0;
+    const H = headerH + bodyH + actionH + 65;
+
+    canvas.width = W; canvas.height = H;
+    ctx.fillStyle = colors.bg; ctx.fillRect(0, 0, W, H);
+    ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+
+    // Header
+    drawAvatar(state.avatarImg, pad, 46, 72);
+    ctx.fillStyle = colors.text; ctx.font = `bold 29px ${fontStack}`; ctx.fillText(name, pad+92, 72);
+    let nameW = ctx.measureText(name).width;
+    
+    if (state.isVerified) {
+      ctx.fillStyle = colors.blue; ctx.beginPath(); ctx.arc(pad+92+nameW+14, 63, 10, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = `bold 13px ${fontStack}`; ctx.textAlign='center'; ctx.fillText('✓', pad+92+nameW+14, 68); ctx.textAlign='left';
+    }
+    
+    ctx.fillStyle = colors.muted; ctx.font = `400 23px ${fontStack}`; ctx.fillText(handle, pad+92, 105);
+
+    // X.com Logo Toggle
+    if (state.xlogo) {
+      ctx.fillStyle = colors.text; ctx.font = `900 31px Arial`; ctx.textAlign='right'; ctx.fillText('X.com', W-pad, 78); ctx.textAlign='left';
+    }
+
+    // Body Text
+    let y = 180;
+    ctx.fillStyle = colors.text; ctx.font = `400 ${fontSize}px ${fontStack}`;
+    for(const line of lines) { ctx.fillText(line, pad, y); y += lineH; }
+
+    // Meta (Tarih & Özel Logo)
+    const metaY = H - actionH - 40;
+    ctx.strokeStyle = colors.border; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(pad, metaY-27); ctx.lineTo(W-pad, metaY-27); ctx.stroke();
+    
+    ctx.fillStyle = colors.muted; ctx.font = `400 20px ${fontStack}`;
+    const dateStr = [$('time').value, $('date').value].filter(Boolean).join(' · ');
+    ctx.fillText(dateStr, pad, metaY);
+
+    if (state.useLogo && state.logoImg) {
+      const s = 42, lx = W - pad - s;
+      ctx.save(); roundRect(lx, metaY-31, s, s, 8); ctx.clip(); drawCover(state.logoImg, lx, metaY-31, s, s); ctx.restore();
+    }
+
+    // Alt Etkileşim Satırı Toggle
+    if (state.actionsRow) {
+      const ay = H - 74;
+      ctx.strokeStyle = colors.border; ctx.beginPath(); ctx.moveTo(pad, ay-28); ctx.lineTo(W-pad, ay-28); ctx.stroke();
+      
+      const vals = [$('replies').value, $('reposts').value, $('likes').value, $('views').value];
+      const types = ["reply", "repost", "heart", "chart"];
+      const centers = [pad+60, pad+285, pad+520, pad+760];
+      
+      for(let i=0; i<4; i++){
+        drawIcon(types[i], centers[i], ay-10, colors.muted);
+        ctx.fillStyle = colors.muted; ctx.font = `400 18px ${fontStack}`; ctx.fillText(vals[i]||"0", centers[i]+38, ay+10);
+      }
+      drawIcon("share", W-pad-42, ay-10, colors.muted);
+    }
+
+    // Mockup Etiketi Toggle
+    if (state.mockup) {
+      ctx.save(); ctx.fillStyle = isDark ? "rgba(255,255,255,.08)" : "rgba(15,20,25,.09)";
+      ctx.font = `800 13px ${fontStack}`; ctx.textAlign="right"; ctx.fillText("MOCKUP", W-pad, H-12); ctx.restore();
+    }
+  } 
+  
+  // --- INSTAGRAM ÇİZİMİ ---
+  else if (p === 'instagram') {
+    canvas.width = 1080;
+    const lines = wrapTextArray(text, 1080 - 80, `400 32px ${fontStack}`);
+    canvas.height = 180 + (lines.length * 46) + 100;
+    ctx.fillStyle = colors.bg; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+
+    drawAvatar(state.avatarImg, 40, 40, 80);
+    ctx.fillStyle = colors.text; ctx.font = `bold 32px ${fontStack}`; ctx.fillText(name, 140, 75);
+    
+    let nameW = ctx.measureText(name).width;
+    if (state.isVerified) {
+      ctx.fillStyle = colors.instaBlue; ctx.beginPath(); ctx.arc(140+nameW+16, 65, 11, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = `bold 12px ${fontStack}`; ctx.textAlign='center'; ctx.fillText('✓', 140+nameW+16, 69); ctx.textAlign='left';
+    }
+
+    if (handle) {
+      ctx.fillStyle = colors.text; ctx.font = `400 26px ${fontStack}`; ctx.fillText(handle, 140, 110);
+    } else {
+      ctx.fillStyle = colors.bg; ctx.fillRect(130,40,1080,100);
+      ctx.fillStyle = colors.text; ctx.font = `bold 32px ${fontStack}`; ctx.fillText(name, 140, 90);
+    }
+
+    ctx.fillStyle = colors.text; ctx.font = `bold 40px ${fontStack}`; ctx.fillText('⋮', 1080 - 60, 90);
+    ctx.strokeStyle = colors.border; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, 150); ctx.lineTo(1080, 150); ctx.stroke();
+
+    ctx.fillStyle = colors.text; ctx.font = `bold 32px ${fontStack}`; ctx.fillText(name, 40, 210);
+    ctx.font = `400 32px ${fontStack}`;
+    let y = 260;
+    for(const line of lines) { ctx.fillText(line, 40, y); y+=46; }
+  }
+
+  // --- TELEGRAM ÇİZİMİ ---
+  else if (p === 'telegram') {
+    canvas.width = 1080;
+    const lines = wrapTextArray(text, 1080 - 140, `400 36px ${fontStack}`);
+    canvas.height = 200 + (lines.length * 46) + 50;
+    
+    ctx.fillStyle = colors.tgBg; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+
+    const bx = 40, by = 40, bw = 1000, bh = (lines.length * 46) + 110;
+    ctx.fillStyle = colors.tgBubble; roundRect(bx, by, bw, bh, 24); ctx.fill();
+    
+    // Kuyruk
+    ctx.beginPath(); ctx.moveTo(bx+20, by+bh); ctx.lineTo(bx-10, by+bh+10); ctx.lineTo(bx+10, by+bh-20); ctx.fill();
+
+    ctx.fillStyle = isDark ? '#64b5ef' : '#3390ec'; ctx.font = `bold 32px ${fontStack}`; ctx.fillText(name, bx+30, by+50);
+    
+    ctx.fillStyle = colors.tgText; ctx.font = `400 36px ${fontStack}`;
+    let y = by + 100;
+    for(const line of lines) { ctx.fillText(line, bx+30, y); y+=46; }
+
+    const metaText = $('views').value + '   ' + $('time').value;
+    ctx.fillStyle = colors.tgMuted; ctx.font = `400 24px ${fontStack}`; ctx.textAlign = 'right';
+    const ex = bx + bw - ctx.measureText(metaText).width - 45, ey = by + bh - 25;
+    ctx.beginPath(); ctx.ellipse(ex, ey-6, 12, 7, 0, 0, Math.PI*2); ctx.strokeStyle=colors.tgMuted; ctx.lineWidth=2; ctx.stroke();
+    ctx.beginPath(); ctx.arc(ex, ey-6, 3, 0, Math.PI*2); ctx.fillStyle=colors.tgMuted; ctx.fill();
+    ctx.fillText(metaText, bx + bw - 20, by + bh - 20); ctx.textAlign = 'left';
+  }
+}
+
+// Init
+updateUIForPlatform();
+scheduleRender();
+</script>
+
+</body>
+</html>
